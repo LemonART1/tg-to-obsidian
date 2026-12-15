@@ -1,0 +1,4 @@
+@echo off
+rem Copy this file to tg-sync.bat in a folder with tg-to-obsidian.config.json,
+rem or run it from the folder that contains the config.
+tg-to-obsidian sync

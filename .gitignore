@@ -1,0 +1,12 @@
+node_modules/
+.env
+coverage/
+*.tgz
+tg-to-obsidian.config.json
+.tg-state.json
+attachments/
+Telegram/
+
+# local working notes
+DONE.md
+TASK.md

@@ -1,0 +1,19 @@
+{
+  "name": "tg-to-obsidian",
+  "version": "1.0.0",
+  "description": "Fetch public Telegram channel posts into Obsidian notes",
+  "type": "module",
+  "bin": {
+    "tg-to-obsidian": "./bin/tg-to-obsidian.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.2.0"
+  }
+}
