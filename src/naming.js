@@ -1,3 +1,5 @@
+import { STR } from "./strings.js";
+
 const FORMATTER_CACHE = new Map();
 
 function formatter(timeZone) {
@@ -63,8 +65,8 @@ export function sanitizeTitle(text, maxLength = 60) {
 export function postTitle(post) {
   const title = sanitizeTitle(post?.markdown ?? post?.text ?? "");
   if (title) return title;
-  if (post?.photos?.length) return "Фото";
-  return "Пост";
+  if (post?.photos?.length) return STR.photoFallback;
+  return STR.postFallback;
 }
 
 export function postFileName(post, timeZone) {

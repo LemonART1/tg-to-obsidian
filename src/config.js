@@ -6,7 +6,7 @@ import { STR } from "./strings.js";
 
 export const CONFIG_NAME = "tg-to-obsidian.config.json";
 
-export function defaultConfig() {
+export function defaultConfig(lang = "en") {
   return {
     vault: "",
     folder: "Telegram",
@@ -14,6 +14,7 @@ export function defaultConfig() {
     layout: "post",
     links: "wiki",
     images: true,
+    lang,
     channels: [{ name: "telegram", since: "2026-01-01", limit: 500 }],
   };
 }
@@ -54,11 +55,11 @@ export async function loadConfig(path) {
   try {
     const parsed = JSON.parse(await readFile(path, "utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("корень должен быть объектом");
+      throw new Error(STR.configRootInvalid);
     }
     return parsed;
   } catch (error) {
-    throw new UsageError(`Не удалось прочитать конфиг ${path}: ${error.message}`);
+    throw new UsageError(STR.configReadFailed.replace("{path}", path).replace("{error}", error.message));
   }
 }
 
@@ -68,11 +69,11 @@ export async function loadConfigIfPresent(explicitPath = null, cwd = process.cwd
   return { config: await loadConfig(path), path };
 }
 
-export async function createExampleConfig(path) {
+export async function createExampleConfig(path, lang = "en") {
   if (await fileExists(path)) {
     throw new UsageError(STR.configExists.replace("{path}", path));
   }
-  await writeFile(path, `${JSON.stringify(defaultConfig(), null, 2)}\n`, "utf8");
+  await writeFile(path, `${JSON.stringify(defaultConfig(lang), null, 2)}\n`, "utf8");
   return path;
 }
 

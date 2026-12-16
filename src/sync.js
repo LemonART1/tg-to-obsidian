@@ -106,7 +106,7 @@ export async function syncChannel(channelInput, options = {}) {
           onRetry: options.onRetry,
         });
         if (!response || response.status < 200 || response.status >= 300) {
-          throw new Error(`код ${response?.status ?? "без ответа"}`);
+          throw new Error(STR.httpCode.replace("{code}", String(response?.status ?? STR.networkWord)));
         }
         const bytes = Buffer.from(await response.arrayBuffer());
         const ext = imageExtension(url, response.headers?.get?.("Content-Type"));

@@ -50,7 +50,7 @@ function imageLines(post, imageFiles, linksMode) {
     if (file) {
       lines.push(linksMode === "md" ? `![](attachments/${file})` : `![[${file}]]`);
     } else {
-      lines.push(`[Фото](${url})`);
+      lines.push(`[${STR.photoLink}](${url})`);
     }
   });
   return lines;
@@ -66,7 +66,7 @@ function pollLines(post) {
 
 function previewLines(post) {
   if (!post.preview) return [];
-  const title = post.preview.title || post.preview.href || "Ссылка";
+  const title = post.preview.title || post.preview.href || STR.linkFallback;
   const lines = [`> [!link] ${title}`];
   if (post.preview.description) lines.push(`> ${post.preview.description}`);
   if (post.preview.href) lines.push(`> ${post.preview.href}`);

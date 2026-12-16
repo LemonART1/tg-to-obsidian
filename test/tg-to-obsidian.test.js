@@ -11,7 +11,7 @@ import { fetchChannelPosts, fetchWithRetry } from "../src/fetch.js";
 import { parsePage } from "../src/parse.js";
 import { postFileName, sanitizeTitle } from "../src/naming.js";
 import { buildDayNote, buildPostNote } from "../src/render.js";
-import { STR } from "../src/strings.js";
+import { STR, STRINGS, getLanguage, setLanguage } from "../src/strings.js";
 import { syncChannel } from "../src/sync.js";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
@@ -100,7 +100,7 @@ test("3: preview, forwarded and reply become expected blocks", async () => {
   const posts = parsePage(await readFixture("page2.html"));
   const post = posts.find((item) => item.id === 102);
   const note = buildPostNote(post, { channel: "testchannel", linksMode: "wiki", imageFiles: [] });
-  assert.match(note, /> Переслано из Invented Channel/);
+  assert.match(note, /> Forwarded from Invented Channel/);
   assert.match(note, /> \[!reply\]/);
   assert.match(note, /> Ответ автору/);
   assert.match(note, /> \[!link\] Заголовок статьи/);
@@ -168,11 +168,11 @@ test("6: file names sanitize forbidden characters, emoji, long and empty text", 
   assert.ok(Array.from(longTitle).length <= 60);
   assert.equal(
     postFileName({ id: 1, date, markdown: "", photos: ["https://example.invalid/x.jpg"] }),
-    "2026-01-02 0304 Фото.md",
+    "2026-01-02 0304 Photo.md",
   );
   assert.equal(
     postFileName({ id: 2, date, markdown: "   ", photos: [] }),
-    "2026-01-02 0304 Пост.md",
+    "2026-01-02 0304 Post.md",
   );
   const longName = postFileName({ id: 3, date, markdown: "Длинное слово ".repeat(40), photos: [] });
   assert.ok(longName.length <= "2026-01-02 0304 ".length + 60 + ".md".length);
@@ -333,7 +333,7 @@ test("12: channel without web view gives message and code 1", async () => {
   try {
     const code = await cliMain(["fetch", "testchannel", "--vault", "C:\\vault"]);
     assert.equal(code, 1);
-    assert.match(printed, /Не удалось найти канал с веб-просмотром/);
+    assert.match(printed, /Could not find a channel with web view/);
   } finally {
     globalThis.fetch = originalFetch;
     console.error = originalError;
@@ -362,5 +362,23 @@ test("13: frontmatter is simple valid YAML and tags have no spaces or hashes", a
   for (const tag of tags) {
     assert.ok(!/\s/.test(tag));
     assert.ok(!tag.startsWith("#"));
+  }
+});
+
+test("14: en and ru string sets have identical keys and no empty values", () => {
+  assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.ru).sort());
+  for (const lang of ["en", "ru"]) {
+    for (const [key, value] of Object.entries(STRINGS[lang])) {
+      assert.ok(String(value).trim(), `${lang}.${key} is empty`);
+    }
+  }
+  try {
+    setLanguage("ru");
+    assert.equal(getLanguage(), "ru");
+    assert.equal(STR.photoFallback, "Фото");
+    const posts = parsePage("<div></div>");
+    assert.equal(posts.length, 0);
+  } finally {
+    setLanguage("en");
   }
 });

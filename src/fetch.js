@@ -83,7 +83,7 @@ export async function fetchChannelPosts(channel, options = {}) {
         error.code = "CHANNEL_UNAVAILABLE";
         throw error;
       }
-      throw new Error(`Telegram вернул код ${response.status} при запросе канала ${channel}.`);
+      throw new Error(STR.telegramCode.replace("{status}", String(response.status)).replace("{channel}", channel));
     }
 
     const html = await response.text();

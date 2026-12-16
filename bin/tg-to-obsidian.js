@@ -14,7 +14,7 @@ import {
   pickDefined,
 } from "../src/config.js";
 import { syncChannel } from "../src/sync.js";
-import { HELP, STR } from "../src/strings.js";
+import { STR, STRINGS, getHelp, getLanguage, setLanguage } from "../src/strings.js";
 
 const VALUE_FLAGS = new Set([
   "--vault",
@@ -26,7 +26,22 @@ const VALUE_FLAGS = new Set([
   "--delay",
   "--tz",
   "--config",
+  "--lang",
 ]);
+
+function scanLang(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--lang" && argv[i + 1]) return argv[i + 1];
+    if (argv[i].startsWith("--lang=")) return argv[i].split("=", 1)[1];
+  }
+  return "en";
+}
+
+function applyEffectiveLang(candidate) {
+  const lang = candidate || "en";
+  if (!STRINGS[lang]) throw new UsageError(STR.invalidLang);
+  setLanguage(lang);
+}
 const BOOL_FLAGS = new Set(["--no-images", "--help", "-h", "--version", "-v"]);
 
 export function parseArgs(argv) {
@@ -37,7 +52,7 @@ export function parseArgs(argv) {
     if (VALUE_FLAGS.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith("--")) {
-        throw new UsageError(`Для параметра ${arg} нужно значение.`);
+        throw new UsageError(STR.flagValueNeeded.replace("{arg}", arg));
       }
       flags[arg.slice(2)] = value;
       i += 1;
@@ -103,6 +118,7 @@ async function runFetch({ positional, flags }) {
   if (positional.length !== 1) throw new UsageError(STR.needChannel);
   const channelInput = positional[0];
   const { config } = await loadConfigIfPresent(flags.config ?? null);
+  applyEffectiveLang(flags.lang || config.lang);
   const channelConfig = matchingChannelConfig(config, channelInput);
 
   const vault = pickDefined(flags.vault, config.vault);
@@ -128,7 +144,7 @@ async function runFetch({ positional, flags }) {
     onImageError: ({ url, error }) =>
       console.error(format(STR.imageFailed, { url, error: error.message })),
     onRetry: ({ status, attempt, maxAttempts, waitMs }) =>
-      console.error(format(STR.retrying, { status: status || "сеть", attempt, max: maxAttempts, ms: waitMs })),
+      console.error(format(STR.retrying, { status: status || STR.networkWord, attempt, max: maxAttempts, ms: waitMs })),
   });
 
   if (result.cancelled) {
@@ -149,9 +165,10 @@ async function runFetch({ positional, flags }) {
 async function runSync({ flags }) {
   const loaded = await loadConfigIfPresent(flags.config ?? null);
   const config = loaded.config;
+  applyEffectiveLang(flags.lang || config.lang);
   if (!loaded.path) throw new UsageError(STR.needConfigForSync);
   if (!Array.isArray(config.channels) || !config.channels.length) {
-    throw new UsageError("В конфиге нет списка channels. Создайте конфиг заново или заполните channels.");
+    throw new UsageError(STR.noChannels);
   }
 
   let totalSaved = 0;
@@ -166,7 +183,7 @@ async function runSync({ flags }) {
     if (!channelInput) {
       totalErrors += 1;
       failed = true;
-      console.error("В конфиге есть канал без имени, пропускаю.");
+      console.error(STR.channelNoName);
       continue;
     }
     try {
@@ -193,7 +210,7 @@ async function runSync({ flags }) {
         onImageError: ({ url, error }) =>
           console.error(format(STR.imageFailed, { url, error: error.message })),
         onRetry: ({ status, attempt, maxAttempts, waitMs }) =>
-          console.error(format(STR.retrying, { status: status || "сеть", attempt, max: maxAttempts, ms: waitMs })),
+          console.error(format(STR.retrying, { status: status || STR.networkWord, attempt, max: maxAttempts, ms: waitMs })),
       });
       totalSaved += result.saved;
       totalImages += result.images;
@@ -208,7 +225,7 @@ async function runSync({ flags }) {
       } else if (error instanceof UsageError) {
         console.error(error.message);
       } else {
-        console.error(`Ошибка канала ${channelInput}: ${error.message}`);
+        console.error(format(STR.channelError, { channel: channelInput, error: error.message }));
       }
     }
   }
@@ -232,8 +249,13 @@ process.on("SIGINT", () => {
 
 export async function main(argv = process.argv.slice(2)) {
   try {
+    try {
+      setLanguage(scanLang(argv));
+    } catch {
+      setLanguage("en");
+    }
     if (!argv.length || argv.includes("--help") || argv.includes("-h")) {
-      console.log(HELP);
+      console.log(getHelp());
       return 0;
     }
     if (argv.includes("--version") || argv.includes("-v")) {
@@ -246,8 +268,9 @@ export async function main(argv = process.argv.slice(2)) {
     }
     const parsed = parseArgs(rest);
     if (command === "init") {
+      if (parsed.flags.lang !== undefined && !STRINGS[parsed.flags.lang]) throw new UsageError(STR.invalidLang);
       const path = parsed.flags.config ?? join(process.cwd(), CONFIG_NAME);
-      await createExampleConfig(path);
+      await createExampleConfig(path, getLanguage());
       console.log(format(STR.configCreated, { path }));
       return 0;
     }
@@ -262,7 +285,7 @@ export async function main(argv = process.argv.slice(2)) {
       console.error(error.message);
       return 2;
     }
-    console.error(`Ошибка: ${error?.message ?? String(error)}`);
+    console.error(format(STR.errorGeneric, { error: error?.message ?? String(error) }));
     return 1;
   }
 }
